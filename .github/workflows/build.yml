@@ -29,6 +29,10 @@ jobs:
         node-version: ${{ matrix.node-version }}
         cache: 'npm'
     - run: npm ci
+    # The package ships the checked-in lib/abieos.node; test it before the build below replaces it
+    - name: Test the checked-in addon
+      run: npm run test
     - run: npm run build:linux:ci
     - run: npm run build:tsc
-    - run: npm run test
+    - name: Test the rebuilt addon
+      run: npm run test
