@@ -1,6 +1,6 @@
 import {Abieos} from "../lib/abieos.js";
 import {readFileSync} from "node:fs";
-import {typeTests, longNameRegressionTest} from "./tests.mjs";
+import {typeTests, longNameRegressionTest, slugNameTest} from "./tests.mjs";
 
 const ABIs = [
     {code: 'eosio', path: './ABIs/eosio.json'},
@@ -26,6 +26,8 @@ ABIs.forEach(value => {
 typeTests();
 
 longNameRegressionTest();
+
+slugNameTest();
 
 // stringToName
 console.log('stringToName: eosio -->', abieos.stringToName('eosio'));
