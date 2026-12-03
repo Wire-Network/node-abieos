@@ -115,3 +115,71 @@ export function longNameRegressionTest() {
         abieos.deleteContract('longnamecontract');
     }
 }
+
+/**
+ * slug_name: an ABI with a slug_name field and key loads, and the field packs, renders and rejects as wire-sysio's
+ * fc::slug_name does. Without the abieos slug_name type the ABI fails to load with "Unknown type".
+ */
+export function slugNameTest() {
+    const abieos = Abieos.getInstance();
+
+    const slugAbi = {
+        version: 'sysio::abi/1.2',
+        types: [],
+        structs: [
+            {
+                name: 'batch_duty',
+                base: '',
+                fields: [
+                    {name: 'account_name', type: 'name'},
+                    {name: 'chain_code', type: 'slug_name'},
+                ],
+            },
+        ],
+        actions: [],
+        tables: [
+            {
+                name: 'batchduty',
+                type: 'batch_duty',
+                index_type: 'i64',
+                key_names: ['account_name', 'chain_code'],
+                key_types: ['name', 'slug_name'],
+                table_id: 0,
+                secondary_indexes: [],
+            },
+        ],
+        ricardian_clauses: [],
+        error_messages: [],
+        abi_extensions: [],
+        variants: [],
+    };
+
+    if (!abieos.loadAbi('slugcontract', JSON.stringify(slugAbi))) {
+        throw new Error('slugNameTest: failed to load test ABI');
+    }
+
+    try {
+        // name "alice", then slug_name "ETH" as fc::slug_name packs it
+        const expected = '0000000000855C34' + '0000000042150000';
+        const hex = abieos.jsonToHex('slugcontract', 'batch_duty', {account_name: 'alice', chain_code: 'ETH'});
+        if (hex !== expected) {
+            throw new Error(`slugNameTest: packed ${hex}, expected ${expected}`);
+        }
+        const row = abieos.hexToJson('slugcontract', 'batch_duty', hex);
+        if (row.account_name !== 'alice' || row.chain_code !== 'ETH') {
+            throw new Error(`slugNameTest: rendered ${JSON.stringify(row)}`);
+        }
+        let rejected = false;
+        try {
+            abieos.jsonToHex('slugcontract', 'batch_duty', {account_name: 'alice', chain_code: 'eth'});
+        } catch {
+            rejected = true;
+        }
+        if (!rejected) {
+            throw new Error('slugNameTest: lowercase slug_name "eth" was accepted');
+        }
+        console.log('OK - slug_name packs, renders and rejects as fc::slug_name does');
+    } finally {
+        abieos.deleteContract('slugcontract');
+    }
+}
